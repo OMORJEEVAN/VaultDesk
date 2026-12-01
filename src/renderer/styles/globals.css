@@ -494,3 +494,15 @@ html.light body,
   color: #181a20 !important;
   border: 1px solid #eaecef !important;
 }
+
+@keyframes pinShake {
+  0%, 100% { transform: translateX(0); }
+  20%      { transform: translateX(-8px); }
+  40%      { transform: translateX(8px); }
+  60%      { transform: translateX(-6px); }
+  80%      { transform: translateX(6px); }
+}
+
+.animate-shake {
+  animation: pinShake 0.35s ease-in-out;
+}

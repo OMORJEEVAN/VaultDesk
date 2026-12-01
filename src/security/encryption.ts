@@ -105,6 +105,21 @@ export function buildKeyCheckAAD(encryptionVersion: number): Buffer {
 }
 
 /**
+ * Build AAD for DEK key-wrapping records (PIN and recovery question wraps).
+ */
+export function buildKeyWrapAAD(purpose: 'pin' | 'recovery', authVersion: number): Buffer {
+  const aad = `vaultdesk:keywrap:${purpose}:v${authVersion}`
+  return Buffer.from(aad, 'utf8')
+}
+
+/**
+ * Generate a 256-bit cryptographically random key (DEK).
+ */
+export function generateRandomKey(): Buffer {
+  return randomBytes(KEY_LENGTH)
+}
+
+/**
  * Generate a random nonce (exposed for testing purposes).
  */
 export function generateNonce(): Buffer {

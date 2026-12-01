@@ -52,6 +52,10 @@ export default function App(): React.ReactElement {
 
   const handleUnlocked = () => setStatus('unlocked')
   const handleSetupComplete = () => setStatus('unlocked')
+  const handleReset = () => {
+    setCurrentPage('dashboard')
+    setStatus('uninitialized')
+  }
 
   const toggleTheme = () => {
     const next = theme === 'dark' ? 'light' : 'dark'
@@ -79,7 +83,7 @@ export default function App(): React.ReactElement {
   }
 
   if (status === 'locked') {
-    return <Unlock onUnlocked={handleUnlocked} />
+    return <Unlock onUnlocked={handleUnlocked} onReset={handleReset} />
   }
 
   return (
@@ -92,6 +96,7 @@ export default function App(): React.ReactElement {
         window.vaultAPI.lockVault()
         setStatus('locked')
       }}
+      onReset={handleReset}
     />
   )
 }

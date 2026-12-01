@@ -18,6 +18,33 @@ export interface KdfParameters {
   hashLength: number   // Output bytes
 }
 
+export interface SecurityQuestionAnswer {
+  question: string
+  answer: string
+}
+
+export interface SetupVaultPayload {
+  pin: string
+  hint?: string
+  securityQuestions: SecurityQuestionAnswer[]
+}
+
+export interface VaultUnlockInfo {
+  authMode: 'pin' | 'legacy-password'
+  pinHint: string
+  securityQuestions: string[]
+  hasRecovery: boolean
+  failedAttempts: number
+  lockedUntil: string | null
+}
+
+export interface UnlockResult {
+  success: boolean
+  error?: string
+  retryAfterSeconds?: number
+  remainingAttempts?: number
+}
+
 export interface VaultSettings {
   id: number
   salt: string            // hex
@@ -27,6 +54,18 @@ export interface VaultSettings {
   keyCheckNonce: string       // hex
   keyCheckAuthTag: string     // hex
   encryptionVersion: number
+  authVersion: number
+  wrappedDekPin: string
+  wrappedDekPinNonce: string
+  wrappedDekPinTag: string
+  pinHint: string
+  securityQuestions: string[]
+  recoverySalt: string
+  wrappedDekRecovery: string
+  wrappedDekRecoveryNonce: string
+  wrappedDekRecoveryTag: string
+  failedAttempts: number
+  lockedUntil: string | null
   createdAt: string
 }
 
@@ -80,9 +119,20 @@ export interface Category {
 export interface VaultAPI {
   // Vault lifecycle
   getVaultStatus: () => Promise<VaultStatus>
-  setupVault: (masterPassword: string) => Promise<{ success: boolean; error?: string }>
-  unlockVault: (masterPassword: string) => Promise<{ success: boolean; error?: string }>
+  getVaultUnlockInfo: () => Promise<VaultUnlockInfo>
+  setupVault: (payload: SetupVaultPayload) => Promise<{ success: boolean; error?: string }>
+  unlockVault: (secret: string) => Promise<UnlockResult>
   lockVault: () => Promise<void>
+  verifyRecoveryAnswers: (answers: string[]) => Promise<{ success: boolean; error?: string }>
+  resetPinWithRecovery: (answers: string[], newPin: string) => Promise<{ success: boolean; error?: string }>
+  changePin: (currentPin: string, newPin: string) => Promise<{ success: boolean; error?: string }>
+  updateRecoverySettings: (
+    currentPin: string,
+    hint: string,
+    securityQuestions: SecurityQuestionAnswer[]
+  ) => Promise<{ success: boolean; error?: string }>
+  migrateLegacyVaultToPin: (currentPassword: string, payload: SetupVaultPayload) => Promise<{ success: boolean; error?: string }>
+  resetVault: () => Promise<{ success: boolean; error?: string }>
   changeVaultLocation: (newPath: string) => Promise<{ success: boolean; error?: string }>
 
   // Credentials

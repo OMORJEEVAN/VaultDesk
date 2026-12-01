@@ -122,9 +122,54 @@ function getCurrentVersion(): number {
   return r[0].values[0][0] as number
 }
 
+function getTableColumns(table: string): Set<string> {
+  const rows = getDb().exec(`PRAGMA table_info(${table})`)
+  const cols = new Set<string>()
+  if (rows.length > 0) {
+    for (const values of rows[0].values) {
+      cols.add(String(values[1]))
+    }
+  }
+  return cols
+}
+
 function runMigrations(): void {
   const current = getCurrentVersion()
   if (current < 1) applyMigrationV1()
+  if (current < 2) applyMigrationV2()
+}
+
+function applyMigrationV2(): void {
+  const database = getDb()
+  const cols = getTableColumns('vault_settings')
+
+  const alterColumns: [string, string][] = [
+    ['auth_version',               'INTEGER NOT NULL DEFAULT 1'],
+    ['wrapped_dek_pin',            'BLOB'],
+    ['wrapped_dek_pin_nonce',      'BLOB'],
+    ['wrapped_dek_pin_tag',        'BLOB'],
+    ['pin_hint',                   "TEXT NOT NULL DEFAULT ''"],
+    ['security_questions',         "TEXT NOT NULL DEFAULT '[]'"],
+    ['recovery_salt',              'BLOB'],
+    ['wrapped_dek_recovery',       'BLOB'],
+    ['wrapped_dek_recovery_nonce', 'BLOB'],
+    ['wrapped_dek_recovery_tag',   'BLOB'],
+    ['failed_attempts',            'INTEGER NOT NULL DEFAULT 0'],
+    ['locked_until',               'TEXT'],
+  ]
+
+  for (const [col, def] of alterColumns) {
+    if (!cols.has(col)) {
+      database.run(`ALTER TABLE vault_settings ADD COLUMN ${col} ${def}`)
+    }
+  }
+
+  const hasVersion = database.exec('SELECT version FROM schema_version LIMIT 1')
+  if (!hasVersion.length || !hasVersion[0].values.length) {
+    database.run('INSERT INTO schema_version (version) VALUES (2)')
+  } else {
+    database.run('UPDATE schema_version SET version = 2')
+  }
 }
 
 function applyMigrationV1(): void {
@@ -226,7 +271,34 @@ type VaultSettingsRow = {
   key_check_nonce: Uint8Array
   key_check_auth_tag: Uint8Array
   encryption_version: number
+  auth_version: number | null
+  wrapped_dek_pin: Uint8Array | null
+  wrapped_dek_pin_nonce: Uint8Array | null
+  wrapped_dek_pin_tag: Uint8Array | null
+  pin_hint: string | null
+  security_questions: string | null
+  recovery_salt: Uint8Array | null
+  wrapped_dek_recovery: Uint8Array | null
+  wrapped_dek_recovery_nonce: Uint8Array | null
+  wrapped_dek_recovery_tag: Uint8Array | null
+  failed_attempts: number | null
+  locked_until: string | null
   created_at: string
+}
+
+function blobToHex(val: Uint8Array | null | undefined): string {
+  if (!val || val.length === 0) return ''
+  return Buffer.from(val).toString('hex')
+}
+
+function safeParseStringArray(json: string | null | undefined): string[] {
+  if (!json) return []
+  try {
+    const parsed = JSON.parse(json)
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : []
+  } catch {
+    return []
+  }
 }
 
 export function getVaultSettings(): VaultSettings | null {
@@ -241,6 +313,18 @@ export function getVaultSettings(): VaultSettings | null {
     keyCheckNonce: Buffer.from(row.key_check_nonce).toString('hex'),
     keyCheckAuthTag: Buffer.from(row.key_check_auth_tag).toString('hex'),
     encryptionVersion: row.encryption_version,
+    authVersion: row.auth_version ?? 1,
+    wrappedDekPin: blobToHex(row.wrapped_dek_pin),
+    wrappedDekPinNonce: blobToHex(row.wrapped_dek_pin_nonce),
+    wrappedDekPinTag: blobToHex(row.wrapped_dek_pin_tag),
+    pinHint: row.pin_hint ?? '',
+    securityQuestions: safeParseStringArray(row.security_questions),
+    recoverySalt: blobToHex(row.recovery_salt),
+    wrappedDekRecovery: blobToHex(row.wrapped_dek_recovery),
+    wrappedDekRecoveryNonce: blobToHex(row.wrapped_dek_recovery_nonce),
+    wrappedDekRecoveryTag: blobToHex(row.wrapped_dek_recovery_tag),
+    failedAttempts: row.failed_attempts ?? 0,
+    lockedUntil: row.locked_until ?? null,
     createdAt: row.created_at
   }
 }
@@ -253,12 +337,28 @@ export function saveVaultSettings(settings: {
   keyCheckNonce: Buffer
   keyCheckAuthTag: Buffer
   encryptionVersion: number
+  authVersion?: number
+  wrappedDekPin?: Buffer | null
+  wrappedDekPinNonce?: Buffer | null
+  wrappedDekPinTag?: Buffer | null
+  pinHint?: string
+  securityQuestions?: string[]
+  recoverySalt?: Buffer | null
+  wrappedDekRecovery?: Buffer | null
+  wrappedDekRecoveryNonce?: Buffer | null
+  wrappedDekRecoveryTag?: Buffer | null
+  failedAttempts?: number
+  lockedUntil?: string | null
 }): void {
   run(
     `INSERT OR REPLACE INTO vault_settings
       (id, salt, kdf_algorithm, kdf_parameters,
-       key_check_ciphertext, key_check_nonce, key_check_auth_tag, encryption_version)
-     VALUES (1, ?, ?, ?, ?, ?, ?, ?)`,
+       key_check_ciphertext, key_check_nonce, key_check_auth_tag, encryption_version,
+       auth_version, wrapped_dek_pin, wrapped_dek_pin_nonce, wrapped_dek_pin_tag,
+       pin_hint, security_questions, recovery_salt,
+       wrapped_dek_recovery, wrapped_dek_recovery_nonce, wrapped_dek_recovery_tag,
+       failed_attempts, locked_until)
+     VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       settings.salt,
       settings.kdfAlgorithm,
@@ -266,8 +366,78 @@ export function saveVaultSettings(settings: {
       settings.keyCheckCiphertext,
       settings.keyCheckNonce,
       settings.keyCheckAuthTag,
-      settings.encryptionVersion
+      settings.encryptionVersion,
+      settings.authVersion ?? 2,
+      settings.wrappedDekPin ?? null,
+      settings.wrappedDekPinNonce ?? null,
+      settings.wrappedDekPinTag ?? null,
+      settings.pinHint ?? '',
+      JSON.stringify(settings.securityQuestions ?? []),
+      settings.recoverySalt ?? null,
+      settings.wrappedDekRecovery ?? null,
+      settings.wrappedDekRecoveryNonce ?? null,
+      settings.wrappedDekRecoveryTag ?? null,
+      settings.failedAttempts ?? 0,
+      settings.lockedUntil ?? null
     ]
+  )
+}
+
+export function updateVaultPinWrapping(params: {
+  salt: Buffer
+  kdfAlgorithm: string
+  kdfParameters: string
+  wrappedDekPin: Buffer
+  wrappedDekPinNonce: Buffer
+  wrappedDekPinTag: Buffer
+  authVersion: number
+}): void {
+  run(
+    `UPDATE vault_settings
+     SET salt = ?, kdf_algorithm = ?, kdf_parameters = ?,
+         wrapped_dek_pin = ?, wrapped_dek_pin_nonce = ?, wrapped_dek_pin_tag = ?,
+         auth_version = ?, failed_attempts = 0, locked_until = NULL
+     WHERE id = 1`,
+    [
+      params.salt,
+      params.kdfAlgorithm,
+      params.kdfParameters,
+      params.wrappedDekPin,
+      params.wrappedDekPinNonce,
+      params.wrappedDekPinTag,
+      params.authVersion
+    ]
+  )
+}
+
+export function updateVaultRecoveryData(params: {
+  pinHint: string
+  securityQuestions: string[]
+  recoverySalt: Buffer | null
+  wrappedDekRecovery: Buffer | null
+  wrappedDekRecoveryNonce: Buffer | null
+  wrappedDekRecoveryTag: Buffer | null
+}): void {
+  run(
+    `UPDATE vault_settings
+     SET pin_hint = ?, security_questions = ?, recovery_salt = ?,
+         wrapped_dek_recovery = ?, wrapped_dek_recovery_nonce = ?, wrapped_dek_recovery_tag = ?
+     WHERE id = 1`,
+    [
+      params.pinHint,
+      JSON.stringify(params.securityQuestions),
+      params.recoverySalt,
+      params.wrappedDekRecovery,
+      params.wrappedDekRecoveryNonce,
+      params.wrappedDekRecoveryTag
+    ]
+  )
+}
+
+export function updateVaultLockState(failedAttempts: number, lockedUntil: string | null): void {
+  run(
+    `UPDATE vault_settings SET failed_attempts = ?, locked_until = ? WHERE id = 1`,
+    [failedAttempts, lockedUntil]
   )
 }
 
@@ -397,4 +567,28 @@ export function replaceDatabase(srcPath: string): void {
   if (!SQL) throw new Error('sql.js not initialized.')
   const fileBuffer = fs.readFileSync(dbPath)
   db = new SQL.Database(fileBuffer)
+  db.run('PRAGMA foreign_keys = ON')
+  db.run('PRAGMA secure_delete = ON')
+  runMigrations()
+  persistDb()
+}
+
+export function resetDatabase(): void {
+  if (!SQL) throw new Error('sql.js not initialized.')
+  if (db) {
+    db.close()
+    db = null
+  }
+  if (dbPath && fs.existsSync(dbPath)) {
+    fs.unlinkSync(dbPath)
+  }
+  const tmpPath = dbPath + '.tmp'
+  if (dbPath && fs.existsSync(tmpPath)) {
+    fs.unlinkSync(tmpPath)
+  }
+  db = new SQL.Database()
+  db.run('PRAGMA foreign_keys = ON')
+  db.run('PRAGMA secure_delete = ON')
+  runMigrations()
+  persistDb()
 }

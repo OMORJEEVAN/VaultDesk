@@ -14,6 +14,16 @@ import { lockVault, getVaultStatus } from './vaultService'
 let mainWindow: BrowserWindow | null = null
 let inactivityTimer: NodeJS.Timeout | null = null
 
+// Isolate repository/development userData (settings.json + vaultdesk.db) inside
+// <projectRoot>/vault_data (gitignored) so each fresh git clone starts uninitialized
+// instead of inheriting global AppData (%APPDATA%\vaultdesk) from older clones.
+if (!app.isPackaged) {
+  const projectRoot = join(__dirname, '../..')
+  const devDataDir = join(projectRoot, 'vault_data')
+  fs.mkdirSync(devDataDir, { recursive: true })
+  app.setPath('userData', devDataDir)
+}
+
 // ----------------------------------------------------------------
 // Window creation
 // ----------------------------------------------------------------

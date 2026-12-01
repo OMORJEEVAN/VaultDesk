@@ -11,11 +11,18 @@ import type { VaultAPI } from '../shared/types'
 
 const api: VaultAPI = {
   // Vault lifecycle
-  getVaultStatus:    () => ipcRenderer.invoke('vault:getStatus'),
-  setupVault:        (mp) => ipcRenderer.invoke('vault:setup', mp),
-  unlockVault:       (mp) => ipcRenderer.invoke('vault:unlock', mp),
-  lockVault:         ()  => ipcRenderer.invoke('vault:lock'),
-  changeVaultLocation: (p) => ipcRenderer.invoke('vault:changeLocation', p),
+  getVaultStatus:          () => ipcRenderer.invoke('vault:getStatus'),
+  getVaultUnlockInfo:      () => ipcRenderer.invoke('vault:getUnlockInfo'),
+  setupVault:              (payload) => ipcRenderer.invoke('vault:setup', payload),
+  unlockVault:             (secret) => ipcRenderer.invoke('vault:unlock', secret),
+  lockVault:               ()  => ipcRenderer.invoke('vault:lock'),
+  verifyRecoveryAnswers:   (answers) => ipcRenderer.invoke('vault:verifyRecoveryAnswers', answers),
+  resetPinWithRecovery:    (answers, newPin) => ipcRenderer.invoke('vault:resetPinWithRecovery', answers, newPin),
+  changePin:               (cur, next) => ipcRenderer.invoke('vault:changePin', cur, next),
+  updateRecoverySettings:  (cur, hint, sq) => ipcRenderer.invoke('vault:updateRecoverySettings', cur, hint, sq),
+  migrateLegacyVaultToPin: (curPw, payload) => ipcRenderer.invoke('vault:migrateLegacyToPin', curPw, payload),
+  resetVault:              () => ipcRenderer.invoke('vault:resetVault'),
+  changeVaultLocation:     (p) => ipcRenderer.invoke('vault:changeLocation', p),
 
   // Credentials
   getCredentials:    () => ipcRenderer.invoke('credentials:getAll'),

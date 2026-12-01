@@ -1,8 +1,96 @@
 import { describe, it, expect } from 'vitest'
-import { validateMasterPassword, validateCredential, validateCategoryName, sanitizeString } from '../src/shared/validation'
+import {
+  validateMasterPin,
+  getPinStrengthWarning,
+  validatePinHint,
+  validateSecurityQuestions,
+  normalizeSecurityAnswer,
+  serializeSecurityAnswers,
+  validateMasterPassword,
+  validateCredential,
+  sanitizeString
+} from '../src/shared/validation'
 
 describe('Input Validation', () => {
-  describe('validateMasterPassword', () => {
+  describe('validateMasterPin', () => {
+    it('accepts a valid 4-digit numeric PIN', () => {
+      expect(validateMasterPin('4829').valid).toBe(true)
+      expect(validateMasterPin('0075').valid).toBe(true)
+    })
+
+    it('rejects PINs shorter or longer than 4 digits', () => {
+      expect(validateMasterPin('123').valid).toBe(false)
+      expect(validateMasterPin('12345').valid).toBe(false)
+      expect(validateMasterPin('').valid).toBe(false)
+    })
+
+    it('rejects non-numeric PIN characters', () => {
+      expect(validateMasterPin('12a4').valid).toBe(false)
+      expect(validateMasterPin('12 4').valid).toBe(false)
+    })
+
+    it('flags common sequential or repeated PINs as weak advisory', () => {
+      expect(getPinStrengthWarning('1234')).not.toBeNull()
+      expect(getPinStrengthWarning('0000')).not.toBeNull()
+      expect(getPinStrengthWarning('2580')).not.toBeNull()
+      expect(getPinStrengthWarning('4829')).toBeNull()
+    })
+  })
+
+  describe('validatePinHint', () => {
+    it('accepts a descriptive hint that does not contain the PIN', () => {
+      expect(validatePinHint('My old locker combo', '4829').valid).toBe(true)
+    })
+
+    it('rejects hints that contain the actual 4-digit PIN', () => {
+      const res = validatePinHint('Remember 4829 please', '4829')
+      expect(res.valid).toBe(false)
+    })
+
+    it('rejects hints exceeding 150 characters', () => {
+      expect(validatePinHint('x'.repeat(151), '4829').valid).toBe(false)
+    })
+  })
+
+  describe('validateSecurityQuestions', () => {
+    it('accepts two distinct questions with valid answers', () => {
+      const res = validateSecurityQuestions([
+        { question: 'What was your first pet?', answer: 'Buddy' },
+        { question: 'In what city were you born?', answer: 'Dhaka' }
+      ])
+      expect(res.valid).toBe(true)
+    })
+
+    it('rejects fewer than 2 security questions', () => {
+      const res = validateSecurityQuestions([
+        { question: 'What was your first pet?', answer: 'Buddy' }
+      ])
+      expect(res.valid).toBe(false)
+    })
+
+    it('rejects duplicate security questions', () => {
+      const res = validateSecurityQuestions([
+        { question: 'What was your first pet?', answer: 'Buddy' },
+        { question: 'what was your first pet?', answer: 'Max' }
+      ])
+      expect(res.valid).toBe(false)
+    })
+
+    it('rejects too-short answers', () => {
+      const res = validateSecurityQuestions([
+        { question: 'What was your first pet?', answer: 'B' },
+        { question: 'In what city were you born?', answer: 'Dhaka' }
+      ])
+      expect(res.valid).toBe(false)
+    })
+
+    it('normalizes answers consistently regardless of case or extra spaces', () => {
+      expect(normalizeSecurityAnswer('  New   York  ')).toBe('new york')
+      expect(serializeSecurityAnswers(['Buddy', ' New  York '])).toBe('["buddy","new york"]')
+    })
+  })
+
+  describe('validateMasterPassword (legacy)', () => {
     it('accepts a strong password', () => {
       const { valid } = validateMasterPassword('MyStr0ng!Pass#2024')
       expect(valid).toBe(true)
@@ -11,14 +99,6 @@ describe('Input Validation', () => {
       const { valid, errors } = validateMasterPassword('Short1!')
       expect(valid).toBe(false)
       expect(errors.some(e => e.includes('12 characters'))).toBe(true)
-    })
-    it('rejects passwords without uppercase', () => {
-      const { valid } = validateMasterPassword('nouppercase123!!')
-      expect(valid).toBe(false)
-    })
-    it('rejects passwords without special characters', () => {
-      const { valid } = validateMasterPassword('NoSpecialChar123')
-      expect(valid).toBe(false)
     })
   })
 

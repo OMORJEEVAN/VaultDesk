@@ -11,15 +11,15 @@
 [![Language](https://img.shields.io/badge/Language-TypeScript_5-3178C6?style=flat&logo=typescript&logoColor=white)](https://github.com/OMORJEEVAN/VaultDesk)
 [![Database](https://img.shields.io/badge/Database-SQLite_(sql.js_WASM)-003B57?style=flat&logo=sqlite&logoColor=white)](https://github.com/OMORJEEVAN/VaultDesk)
 
+[![Auth](https://img.shields.io/badge/Unlock-4--Digit_PIN_%2B_Recovery-FCD535?style=flat)](https://github.com/OMORJEEVAN/VaultDesk)
 [![Encryption](https://img.shields.io/badge/Encryption-AES--256--GCM_%7C_Argon2id-10B981?style=flat)](https://github.com/OMORJEEVAN/VaultDesk)
 [![Privacy](https://img.shields.io/badge/Privacy-100%25_Offline_%7C_Zero_Telemetry-0ecb81?style=flat)](https://github.com/OMORJEEVAN/VaultDesk)
-[![Tests](https://img.shields.io/badge/Tests-48_%2F_48_Passed-brightgreen?style=flat&logo=vitest&logoColor=white)](https://github.com/OMORJEEVAN/VaultDesk)
-[![Design](https://img.shields.io/badge/Design-Binance_Dark_%26_Light-FCD535?style=flat&logoColor=black)](https://github.com/OMORJEEVAN/VaultDesk)
+[![Tests](https://img.shields.io/badge/Tests-Vitest_Suite-brightgreen?style=flat&logo=vitest&logoColor=white)](https://github.com/OMORJEEVAN/VaultDesk)
 [![License](https://img.shields.io/badge/License-MIT-blue?style=flat)](LICENSE)
 
 <br />
 
-*VaultDesk is a local, production-grade desktop password vault designed for privacy-conscious users on Windows. It operates with zero telemetry, zero cloud synchronisation, and strict application-level cryptographic isolation.*
+*VaultDesk is a local, production-grade desktop password vault for Windows featuring iPhone-style 4-digit PIN unlock, non-destructive Forgot PIN recovery, zero telemetry, and strict application-level cryptographic isolation.*
 
 </div>
 
@@ -27,18 +27,15 @@
 
 ## 🌟 Key Features
 
--  **Zero-Knowledge Encryption**: AES-256-GCM authenticated encryption for all credential fields before storing in SQLite.
-- **Argon2id Key Derivation**: Derives 256-bit symmetric keys using industry-standard OWASP recommendations ($m=65536\text{ KiB}$, $t=3$, $p=4$). The master password is never stored or logged.
--  **Cryptographic Verification**: Key check record prevents unauthorized vault unlocks and guarantees cryptographic integrity.
--  **Local SQLite Database (WebAssembly)**: Powered by `sql.js` (official SQLite compiled to WebAssembly). Full database encryption at rest, atomic disk persistence, and zero native toolchain dependencies.
--  **Binance Design System**: High-contrast dark and light themes styled after Binance's interface specification (`#fcd535` primary brand accents, `#0b0e11` deep canvas floor, `#1e2329` elevated cards, `#eaecef` clean light borders, and `#d9a206` high-contrast light indicators).
--  **Centered Ergonomic Desktop Layout**: Designed with responsive widescreen centering (`max-w-4xl mx-auto`) and seamless `h-16` sidebar header alignment for comfortable reading and focused workflows on wide monitors.
--  **Instant In-Memory Global Search**: Search across platforms, usernames, emails, URLs, categories, tags, and notes (`Ctrl + K`) without writing unencrypted search indexes to disk.
--  **Smart Autocomplete & Duplicate Detection**: Suggests existing emails on new entries, detects accounts sharing identical emails and platforms, and flags reused passwords.
--  **CSPRNG Password Generator**: Generates cryptographically secure passwords using Node.js `crypto.randomBytes`, rejection sampling (zero modulo bias), and Fisher-Yates shuffle.
--  **Security Dashboard**: Analyzes password strength, evaluates Shannon entropy locally, identifies weak and reused credentials, and generates a security score.
--  **Encrypted Backup & Portability**: Backup and restore database files with master password verification. Easily migrate vaults between workstations.
--  **Auto-Lock & Clipboard Protection**: Configurable inactivity lock and automatic clipboard memory wiper.
+-  **4-Digit PIN Unlock**: Tactile 3&times;4 circular keypad and full keyboard support (`0–9`, `Backspace`, `Escape`), auto-submission on the 4th digit, dot visibility toggle, wrong-PIN shake feedback, and progressive cooldown protection.
+- **Forgot PIN Recovery (Hint + Security Questions)**: Configure an optional **PIN Hint** and **2 Security Questions & Answers** during setup. Answering your security questions cryptographically unwraps the vault key so you can assign a new 4-digit PIN **without losing any saved credentials** (plus a confirmed **Reset Vault** fallback).
+- **Zero-Knowledge DEK Encryption**: A random 256-bit Data Encryption Key (`DEK`) encrypts all credential fields (`AES-256-GCM`), while both your 4-digit PIN and your normalized recovery answers independently wrap the `DEK` via **Argon2id** ($m=65536\text{ KiB}$, $t=3$, $p=4$).
+- **Local SQLite Database (WebAssembly)**: Powered by `sql.js` (SQLite compiled to WebAssembly) with atomic `.tmp` &rarr; rename persistence and `PRAGMA secure_delete = ON`. Zero native C++ build dependencies.
+- **Isolated Cloned-Repo Dev Storage**: Development runs (`npm run dev`) store settings and `vaultdesk.db` inside local `./vault_data/` (gitignored) instead of global `%APPDATA%`, so every freshly cloned repository starts cleanly on the first-time setup screen.
+- **Binance Design System (Dark & Light)**: High-contrast themes anchored on `#fcd535` yellow brand accents, `#0b0e11` canvas floor, `#1e2329` dark surfaces, `#ffffff` / `#eaecef` crisp light surfaces, and centered `max-w-4xl` layout ergonomics.
+- **Instant In-Memory Global Search**: Search across platforms, emails, usernames, URLs, categories, tags, and notes (`Ctrl + K`) without writing plaintext indexes to disk.
+- **CSPRNG Password Generator & Security Dashboard**: Generates unbiased passwords using Node.js `crypto.randomBytes` + Fisher-Yates shuffle, calculates local Shannon entropy scores, and flags weak or reused passwords.
+- **Encrypted Backup & Legacy Migration**: Export/import encrypted `.db` vault archives and seamlessly upgrade older v1 master-password vaults to the 4-digit PIN system in-app.
 
 ---
 
@@ -46,110 +43,139 @@
 
 | Component | Technology | Description |
 |---|---|---|
-| **Desktop Shell** | Electron 28.3.3 | Sandboxed, `contextIsolation` enabled, `nodeIntegration` disabled |
-| **Renderer Frontend** | React 18 + TypeScript 5 | Modern reactive UI, Lucide icons, Tailwind CSS 3 |
-| **Build System** | Vite 5 + electron-vite 2 | Fast HMR in development, optimized rollup bundles in production |
-| **Database** | SQLite via `sql.js` 1.12 | WebAssembly SQLite engine, atomic file flushing, `PRAGMA secure_delete` |
-| **Key Derivation** | Argon2id (`argon2` 0.41) | OWASP-recommended memory-hard KDF with 32-byte CSPRNG salt |
-| **Symmetric Encryption** | AES-256-GCM (Node `crypto`) | 12-byte random nonce per record, 16-byte authentication tag, AAD binding |
-| **UI Design System** | Binance Design System | Custom palette: `#fcd535` yellow accents, `#0b0e11` canvas, `#1e2329` card surface |
-| **Packaging & Installer** | electron-builder 24 | Windows NSIS `.exe` installer & standalone portable `.exe` executable |
-| **Automated Testing** | Vitest 1.6 | Comprehensive unit and security integration test suite (48 tests) |
+| **Desktop Shell** | Electron 28.3.3 | Sandboxed renderer, `contextIsolation` enabled, `nodeIntegration` disabled |
+| **Renderer Frontend** | React 18 + TypeScript 5 | Reactive UI, custom iOS-style `PinPad`, Lucide icons, Tailwind CSS 3 |
+| **Build System** | Vite 5 + electron-vite 2 | Fast HMR in development, optimized bundles in production |
+| **Database** | SQLite via `sql.js` 1.12 | WebAssembly SQLite engine with schema migrations (`v1` &rarr; `v2`) |
+| **Key Derivation** | Argon2id (`argon2` 0.41) | Memory-hard KDF ($m=65536\text{ KiB}$, $t=3$, $p=4$) with 32-byte CSPRNG salts |
+| **Key Wrapping & Encryption** | AES-256-GCM (Node `crypto`) | Independent 256-bit DEK wrapped separately by PIN KEK & Recovery KEK; 12-byte random nonces, 16-byte tags, and AAD binding |
+| **Packaging & Installer** | electron-builder 24 | Windows NSIS installer (`VaultDesk Setup 1.0.0.exe`) & portable executable (`VaultDesk 1.0.0.exe`) |
+| **Automated Testing** | Vitest 1.6 | Unit and integration test suite covering KDF, AES-GCM, PIN lockout, and recovery |
 
 ---
 
-## 🔐 Cryptographic Architecture & Flow
+## 🔐 Cryptographic Architecture & Recovery Flow
 
 ```
-[ Master Password ] + [ 32-byte CSPRNG Salt ]
-             │
-             ▼
-   Argon2id (m=65536 KiB, t=3, p=4)
-             │
-             ▼
-  [ 256-bit Symmetric Key ] (Lives only in RAM while unlocked)
-             │
-             ├────────► Key Verification Check Record (AES-256-GCM + Auth Tag)
-             │
-             ▼
-   AES-256-GCM per-record encryption
-     ├─ Plaintext: JSON string of all credential properties
-     ├─ Nonce: Fresh 12-byte cryptographically random IV (never reused)
-     ├─ AAD: Binds record ID and schema version ("vaultdesk:credential:<id>:v1")
-     └─ Output: Ciphertext + 16-byte Auth Tag stored in SQLite
+                 [ 256-bit Random DEK ]
+              (AES-256-GCM + AAD per record)
+                ▲                        ▲
+   wrapped_dek  │                        │ wrapped_dek
+    (pin AAD)   │                        │ (recovery AAD)
+     Argon2id(4-Digit PIN)     Argon2id(Normalized Answers)
 ```
 
 ### Security Invariants
-1. **Plaintext Absence**: Neither the master password, derived key, nor any plaintext credential fields (passwords, notes, emails, usernames) are ever written to the SQLite file or persistent logs.
-2. **Tamper Rejection**: Any modification to ciphertext, nonce, or authentication tag triggers immediate cryptographic rejection upon decryption.
-3. **Record-Swap Prevention**: Additional Authenticated Data (AAD) cryptographically links each ciphertext to its specific row ID and encryption version.
-4. **Memory Hygiene**: On vault lock, the derived key buffer is wiped (`fill(0)`), cached decrypted items are discarded, and garbage collection is triggered.
+1. **Plaintext Absence**: Neither your 4-digit PIN, security answers, derived KEKs, `DEK`, nor credential fields are ever written in plaintext to SQLite or logs.
+2. **Non-Destructive PIN Recovery**: Answering your security questions unwraps the exact same 256-bit `DEK`, allowing you to re-wrap it under a new 4-digit PIN while keeping all stored passwords intact.
+3. **Brute-Force Rate Limiting**: Persisted `failed_attempts` and `locked_until` timestamps enforce cooldown delays (`30s` after 5 wrong PINs, `60s` after 8, `300s` after 10+).
+4. **Tamper & Record-Swap Rejection**: 16-byte GCM auth tags and AAD binding (`vaultdesk:credential:<id>:v1`, `vaultdesk:keywrap:pin:v2`, `vaultdesk:keywrap:recovery:v2`) prevent tampering or cross-record swaps.
+5. **Memory Hygiene**: On vault lock (`Lock Vault`, auto-lock inactivity, or window close), key buffers are zeroed via `fill(0)` and in-memory credential caches are cleared.
 
 ---
 
-##  Getting Started
+## 📁 Vault Storage Locations (Important)
+
+VaultDesk intentionally separates **development** storage from **installed desktop app** storage:
+
+| Mode | Default Vault Directory | Purpose |
+|---|---|---|
+| **Development (`npm run dev`)** | `<project-folder>/vault_data/` | Isolated per cloned directory & gitignored, so cloning to a new folder always starts fresh |
+| **Packaged `.exe` (`release/`)** | `%APPDATA%\vaultdesk\` | Persistent Windows user data directory so your passwords survive `.exe` updates |
+
+> [!TIP]
+> Because development mode (`./vault_data/`) and the packaged `.exe` (`%APPDATA%\vaultdesk\`) use separate storage paths by default, credentials created in `npm run dev` won't automatically appear inside `VaultDesk 1.0.0.exe` (and an older `.exe` vault in `%APPDATA%\vaultdesk` won't overwrite your fresh dev clone). To move data between them, use **Settings &rarr; Export Backup / Import Backup**, or click **Settings &rarr; Change Vault Location**.
+
+---
+
+##  Getting Started (Development)
 
 ### Prerequisites
 - Windows 10 or 11 (64-bit)
 - Node.js 20+ LTS
 
-### Installation
+### Installation & First Launch
 ```powershell
-# Clone the repository
+# 1. Clone the repository
 git clone https://github.com/OMORJEEVAN/VaultDesk.git
 cd VaultDesk
 
-# Install dependencies
+# 2. Install dependencies (automatically runs scripts/setup-electron.ps1)
 npm install
 
-# Run automated test suite (48 tests)
+# 3. Verify tests & TypeScript (optional)
 npm test
+npm run typecheck
 
-# Launch in development mode
+# 4. Launch VaultDesk in development mode
 npm run dev
 ```
 
-### Packaging Windows Executables
-```powershell
-# Compile frontend, main, and preload bundles
-npm run build
-
-# Package Windows NSIS installer and portable executable
-npx electron-builder --win
-```
-
-The output executables will be generated in the `release/` directory:
-- `release/VaultDesk Setup 1.0.0.exe` – Windows NSIS Installer
-- `release/VaultDesk 1.0.0.exe` – Standalone portable executable
+*(If `electron-vite dev` ever reports `Error: Electron uninstall`, run `npm run postinstall` once to extract/configure the local `node_modules\electron` binary dynamically.)*
 
 ---
 
-##  Global Shortcuts
+## 📦 Building the Windows `.exe` Installer & Portable App
 
-| Shortcut | Function |
+Whenever you pull or modify source code, `release/` must be rebuilt so `VaultDesk 1.0.0.exe` and `VaultDesk Setup 1.0.0.exe` include the latest changes:
+
+```powershell
+# Navigate to the project root
+cd D:\VaultDesk
+
+# Compile main, preload, & renderer bundles and package Windows executables
+npm run dist:win
+```
+
+Once finished, two updated executables will be created inside `D:\VaultDesk\release\`:
+
+1. **`release\VaultDesk Setup 1.0.0.exe`** — Standard Windows NSIS installer (lets you choose install directory and creates Start Menu + Desktop shortcuts).
+2. **`release\VaultDesk 1.0.0.exe`** — Standalone portable `.exe` (runs directly without installation).
+
+> [!NOTE]
+> If you previously installed or ran an older version of the `.exe` and want a brand-new 4-digit PIN vault in the packaged app:
+> - **Keep existing passwords & upgrade**: Open the rebuilt `.exe`, unlock with your previous master password when prompted (**Legacy password vault detected**), and complete the **Upgrade to 4-Digit PIN** wizard.
+> - **Start completely fresh**: Click **Reset Vault & Start Fresh** on the unlock screen (or delete `%APPDATA%\vaultdesk` before launching the `.exe`).
+
+---
+
+##  Global Shortcuts & PIN Controls
+
+| Shortcut / Input | Function |
 |---|---|
+| `0 – 9` / `Backspace` | Enter or delete 4-digit PIN digits on Setup / Unlock |
 | `Ctrl + K` / `Cmd + K` | Focus Global Instant Search |
-| `Escape` | Dismiss modal dialogs / clear search |
-| `Enter` | Submit unlock / save credential form |
+| `Escape` | Clear PIN / dismiss modal dialogs |
+| `Enter` | Submit recovery, login, or credential form |
 
 ---
 
-##  Testing & Verification
+##  Automated Testing
 
-VaultDesk includes an automated test suite with 48 unit and integration tests covering:
-- **Argon2id KDF**: Salt uniqueness, memory parameter conformance, and key derivation reproducibility.
-- **AES-256-GCM**: Symmetric encryption roundtrips, random nonce generation, tamper detection, and AAD record-swap rejection.
-- **Shannon Entropy & Password Scoring**: Correct categorization of weak, moderate, strong, and very strong passwords.
-- **CSPRNG Password Generation**: Character set constraints, length bounds, and unbiased character distribution.
-
-To execute the test suite:
 ```powershell
+# Run the Vitest unit and integration suite
 npm test
+
+# Run TypeScript typechecking
+npm run typecheck
 ```
 
+Test coverage includes:
+- `tests/encryption.test.ts` — AES-256-GCM roundtrips, unique nonces, tamper rejection, and AAD binding
+- `tests/keyDerivation.test.ts` — Argon2id salt uniqueness and key derivation determinism
+- `tests/passwordGenerator.test.ts` — CSPRNG character sets, ambiguous filtering, and Shannon entropy scoring
+- `tests/validation.test.ts` — 4-digit PIN format & weak PIN advisories, PIN hint checks, security question/answer normalization, and credential sanitization
+- `tests/vaultService.test.ts` — DEK wrapping setup, SQLite zero-plaintext verification, 5-attempt PIN lockout cooldown, security-question recovery reset, legacy v1 migration, and full vault reset
+
 ---
 
-## Limitations & Security Disclosures
+## 🛡️ Limitations & Security Disclosures
 
-- **Process Memory Forensic Protection**: While in-memory key buffers are actively zeroed on lock (`buffer.fill(0)`), JavaScript garbage-collected environments cannot guarantee instantaneous memory erasure against low-level kernel memory dumps.
-- **Master Password Recovery**: VaultDesk is strictly zero-knowledge. If the master password is lost, encrypted data is mathematically unrecoverable.
+- **Process Memory Forensic Protection**: While in-memory key buffers are zeroed on lock (`buffer.fill(0)`), JavaScript garbage-collected runtimes cannot guarantee instantaneous physical RAM erasure against low-level kernel memory dumps.
+- **Zero-Knowledge Recovery**: VaultDesk has no server-side reset. If both your 4-digit PIN and your security question answers are forgotten, stored credentials cannot be recovered — only a full vault reset (`RESET`) is possible.
+
+---
+
+## 📄 License
+
+This project is licensed under the [MIT License](LICENSE).

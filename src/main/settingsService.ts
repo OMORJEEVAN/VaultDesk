@@ -24,5 +24,7 @@ export function getSettings(): AppSettings {
 export async function saveSettings(partial: Partial<AppSettings>): Promise<void> {
   const current = getSettings()
   const updated = { ...current, ...partial }
-  fs.writeFileSync(getSettingsPath(), JSON.stringify(updated, null, 2), 'utf8')
+  const settingsPath = getSettingsPath()
+  fs.mkdirSync(path.dirname(settingsPath), { recursive: true })
+  fs.writeFileSync(settingsPath, JSON.stringify(updated, null, 2), 'utf8')
 }

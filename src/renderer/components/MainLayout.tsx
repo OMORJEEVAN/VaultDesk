@@ -21,6 +21,7 @@ interface Props {
   theme: 'dark' | 'light'
   onToggleTheme: () => void
   onLock: () => void
+  onReset: () => void
 }
 
 const NAV_ITEMS: { id: Page; label: string; icon: React.ReactNode }[] = [
@@ -33,7 +34,7 @@ const NAV_ITEMS: { id: Page; label: string; icon: React.ReactNode }[] = [
   { id: 'settings',       label: 'Settings',        icon: <Settings className="w-4 h-4" /> },
 ]
 
-export default function MainLayout({ currentPage, onNavigate, theme, onToggleTheme, onLock }: Props) {
+export default function MainLayout({ currentPage, onNavigate, theme, onToggleTheme, onLock, onReset }: Props) {
   const [collapsed, setCollapsed] = useState(false)
 
   const renderPage = () => {
@@ -44,7 +45,7 @@ export default function MainLayout({ currentPage, onNavigate, theme, onToggleThe
       case 'categories':     return <CategoriesPage />
       case 'recently-added': return <RecentlyAdded />
       case 'security':       return <SecurityDashboard />
-      case 'settings':       return <SettingsPage theme={theme} onToggleTheme={onToggleTheme} onLock={onLock} />
+      case 'settings':       return <SettingsPage theme={theme} onToggleTheme={onToggleTheme} onLock={onLock} onReset={onReset} />
       default:               return <Dashboard onNavigate={onNavigate} />
     }
   }
