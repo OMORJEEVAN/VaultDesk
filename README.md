@@ -173,3 +173,4 @@ Test coverage includes:
 
 - **Process Memory Forensic Protection**: While in-memory key buffers are zeroed on lock (`buffer.fill(0)`), JavaScript garbage-collected runtimes cannot guarantee instantaneous physical RAM erasure against low-level kernel memory dumps.
 - **Zero-Knowledge Recovery**: VaultDesk has no server-side reset. If both your 4-digit PIN and your security question answers are forgotten, stored credentials cannot be recovered — only a full vault reset (`RESET`) is possible.
+---
