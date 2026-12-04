@@ -115,7 +115,7 @@ npm run dev
 
 ---
 
-## 📦 Building the Windows `.exe` Installer & Portable App
+##  Building the Windows `.exe` Installer & Portable App
 
 Whenever you pull or modify source code, `release/` must be rebuilt so `VaultDesk 1.0.0.exe` and `VaultDesk Setup 1.0.0.exe` include the latest changes:
 
@@ -169,7 +169,7 @@ Test coverage includes:
 
 ---
 
-## 🛡️ Limitations & Security Disclosures
+##  Limitations & Security Disclosures
 
 - **Process Memory Forensic Protection**: While in-memory key buffers are zeroed on lock (`buffer.fill(0)`), JavaScript garbage-collected runtimes cannot guarantee instantaneous physical RAM erasure against low-level kernel memory dumps.
 - **Zero-Knowledge Recovery**: VaultDesk has no server-side reset. If both your 4-digit PIN and your security question answers are forgotten, stored credentials cannot be recovered — only a full vault reset (`RESET`) is possible.
