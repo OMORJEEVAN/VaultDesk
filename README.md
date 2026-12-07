@@ -164,9 +164,5 @@ Test suites live in `tests/`:
 ---
 
 ## License
-
-<<<<<<< HEAD
-This project is licensed under the <a href="LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>.
-=======
 This project is licensed under the [MIT License](https://github.com/OMORJEEVAN/VaultDesk?tab=MIT-1-ov-file).
->>>>>>> 734bf88f905beda6a0ea9dfbff391aaffbede087
+
