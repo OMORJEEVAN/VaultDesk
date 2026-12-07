@@ -165,4 +165,4 @@ Test suites live in `tests/`:
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE).
+This project is licensed under the [MIT License](https://github.com/OMORJEEVAN/VaultDesk?tab=MIT-1-ov-file).
