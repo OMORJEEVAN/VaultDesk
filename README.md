@@ -165,4 +165,4 @@ Test suites live in `tests/`:
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE).
+This project is licensed under the <a href="LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>.
