@@ -160,8 +160,9 @@ export interface VaultAPI {
   showOpenDialog: (options: Electron.OpenDialogOptions) => Promise<string[] | undefined>
   showDirectoryDialog: () => Promise<string | undefined>
 
-  // Clipboard
+  // Clipboard & activity
   writeClipboard: (text: string) => Promise<void>
+  resetActivity: () => void
 
   // Events from main → renderer
   onLockVault: (cb: () => void) => () => void

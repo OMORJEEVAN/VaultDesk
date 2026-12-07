@@ -38,13 +38,12 @@ export default function App(): React.ReactElement {
   // ---- Activity tracking → reset inactivity timer ----
   useEffect(() => {
     const events = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll']
-    const reset = () => window.vaultAPI.writeClipboard('').catch(() => {})  // placeholder
-    // Actually send activity signal
+    let lastSent = 0
     const signalActivity = () => {
-      // We use a no-arg IPC instead of writeClipboard
-      ;(window as unknown as { vaultAPI: { writeClipboard: (s: string) => Promise<void> } })
-        .vaultAPI.writeClipboard('')
-        .catch(() => {})
+      const now = Date.now()
+      if (now - lastSent < 3000) return
+      lastSent = now
+      window.vaultAPI.resetActivity()
     }
     events.forEach(e => window.addEventListener(e, signalActivity, { passive: true }))
     return () => events.forEach(e => window.removeEventListener(e, signalActivity))

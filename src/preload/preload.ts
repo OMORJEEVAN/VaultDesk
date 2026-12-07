@@ -49,8 +49,9 @@ const api: VaultAPI = {
   showOpenDialog:    (o) => ipcRenderer.invoke('dialog:open', o),
   showDirectoryDialog: () => ipcRenderer.invoke('dialog:directory'),
 
-  // Clipboard
+  // Clipboard & activity
   writeClipboard:    (t) => ipcRenderer.invoke('clipboard:write', t),
+  resetActivity:     ()  => ipcRenderer.send('activity:reset'),
 
   // Password generator
   generatePassword:  (opts) => ipcRenderer.invoke('password:generate', opts),

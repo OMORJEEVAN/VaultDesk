@@ -59,6 +59,28 @@ function sanitizeSetupPayload(raw: unknown): { payload?: SetupVaultPayload; erro
   return { payload: { pin, hint: hint.trim(), securityQuestions } }
 }
 
+let clipboardClearTimer: NodeJS.Timeout | null = null
+
+function scheduleClipboardClear(copiedText: string): void {
+  if (clipboardClearTimer) {
+    clearTimeout(clipboardClearTimer)
+    clipboardClearTimer = null
+  }
+  const delaySeconds = getSettings().clipboardClearSeconds
+  if (!delaySeconds || delaySeconds <= 0) return
+
+  clipboardClearTimer = setTimeout(() => {
+    try {
+      if (clipboard.readText() === copiedText) {
+        clipboard.clear()
+      }
+    } catch {
+      // Ignore clipboard access issues when workstation is locked/asleep
+    }
+    clipboardClearTimer = null
+  }, delaySeconds * 1000)
+}
+
 export function registerIpcHandlers(): void {
 
   // ----------------------------------------------------------------
@@ -407,6 +429,8 @@ export function registerIpcHandlers(): void {
 
   ipcMain.handle('clipboard:write', async (_e, text: unknown) => {
     const t = sanitizeString(text, 100_000)
+    if (!t) return
     clipboard.writeText(t)
+    scheduleClipboardClear(t)
   })
 }

@@ -174,7 +174,7 @@ export default function AllPasswords() {
                 {/* Info */}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="font-medium text-[#181a20] dark:text-white text-sm truncate">{cred.platformName}</span>
+                    <span className="font-medium text-[#181a20] dark:text-white text-sm truncate select-text">{cred.platformName}</span>
                     {cred.isFavorite && <Heart className="w-3.5 h-3.5 text-[#f6465d] fill-[#f6465d] shrink-0" />}
                     {cred.category && (
                       <span className="badge text-[#d9a206] dark:text-[#fcd535] bg-[#fcd535]/12 border-[#fcd535]/30 shrink-0 font-mono">
@@ -182,9 +182,9 @@ export default function AllPasswords() {
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-[#707a8a] truncate mt-0.5">{cred.email || cred.username || '—'}</p>
+                  <p className="text-xs text-[#707a8a] truncate mt-0.5 select-text">{cred.email || cred.username || '—'}</p>
                   <div className="flex items-center gap-1 mt-1">
-                    <span className={`font-mono text-xs ${strengthColor(cred.password)}`}>
+                    <span className={`font-mono text-xs ${strengthColor(cred.password)} ${pwVisible ? 'select-text' : ''}`}>
                       {pwVisible ? cred.password : '•'.repeat(Math.min(cred.password.length, 16))}
                     </span>
                   </div>

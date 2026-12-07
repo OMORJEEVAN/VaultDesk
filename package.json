@@ -7,7 +7,9 @@
   "license": "MIT",
   "private": true,
   "scripts": {
+    "predev": "powershell -ExecutionPolicy Bypass -File ./scripts/generate-icon.ps1",
     "dev": "electron-vite dev",
+    "prebuild": "powershell -ExecutionPolicy Bypass -File ./scripts/generate-icon.ps1",
     "build": "electron-vite build",
     "preview": "electron-vite preview",
     "start": "electron .",

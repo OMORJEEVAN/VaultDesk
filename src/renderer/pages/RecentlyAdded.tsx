@@ -30,8 +30,8 @@ export default function RecentlyAdded() {
                 {cred.platformName.charAt(0).toUpperCase()}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="font-medium text-[#181a20] dark:text-white text-sm truncate">{cred.platformName}</p>
-                <p className="text-xs text-[#707a8a] truncate">{cred.email || cred.username || '—'}</p>
+                <p className="font-medium text-[#181a20] dark:text-white text-sm truncate select-text">{cred.platformName}</p>
+                <p className="text-xs text-[#707a8a] truncate select-text">{cred.email || cred.username || '—'}</p>
               </div>
               <span className="text-xs text-[#707a8a] shrink-0 font-mono">{new Date(cred.createdAt).toLocaleDateString()}</span>
             </div>

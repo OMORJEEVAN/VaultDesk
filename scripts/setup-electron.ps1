@@ -62,3 +62,8 @@ if ((Test-Path $exePath) -and ($existingPathTxt -ne "electron.exe")) {
     [System.IO.File]::WriteAllText($pathFile, "electron.exe", [System.Text.Encoding]::ASCII)
     Write-Host "Created $pathFile -> electron.exe"
 }
+
+$genIconScript = Join-Path $PSScriptRoot "generate-icon.ps1"
+if (Test-Path $genIconScript) {
+    & $genIconScript
+}

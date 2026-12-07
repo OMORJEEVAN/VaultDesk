@@ -2,7 +2,7 @@
 // VaultDesk – Electron Main Entry Point
 // ============================================================
 
-import { app, BrowserWindow, shell, ipcMain, nativeTheme } from 'electron'
+import { app, BrowserWindow, shell, ipcMain, nativeTheme, Menu, nativeImage } from 'electron'
 import { join } from 'path'
 import fs from 'fs'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
@@ -28,6 +28,18 @@ if (!app.isPackaged) {
 // Window creation
 // ----------------------------------------------------------------
 
+function resolveAssetPath(filename: string): string | null {
+  const candidates = [
+    join(process.resourcesPath || '', filename),
+    join(__dirname, '../../resources', filename),
+    join(app.getAppPath(), 'resources', filename)
+  ]
+  for (const p of candidates) {
+    if (p && fs.existsSync(p)) return p
+  }
+  return null
+}
+
 function createWindow(): void {
   const settings = getSettings()
 
@@ -36,9 +48,15 @@ function createWindow(): void {
   else if (settings.theme === 'light') nativeTheme.themeSource = 'light'
   else nativeTheme.themeSource = 'system'
 
-  const iconPath = fs.existsSync(join(process.resourcesPath, 'icon.ico'))
-    ? join(process.resourcesPath, 'icon.ico')
-    : join(__dirname, '../../resources/icon.ico')
+  const pngPath = resolveAssetPath('icon.png')
+  const icoPath = resolveAssetPath('icon.ico')
+
+  // Loading 256x256 PNG via nativeImage ensures Windows creates both ICON_SMALL (titlebar)
+  // and ICON_BIG (taskbar / Alt+Tab) crisp 32-bit HICON handles.
+  let windowIcon = pngPath ? nativeImage.createFromPath(pngPath) : nativeImage.createEmpty()
+  if (windowIcon.isEmpty() && icoPath) {
+    windowIcon = nativeImage.createFromPath(icoPath)
+  }
 
   mainWindow = new BrowserWindow({
     width: 1280,
@@ -50,7 +68,7 @@ function createWindow(): void {
     titleBarStyle: 'default',
     autoHideMenuBar: true,
     backgroundColor: settings.theme === 'light' ? '#ffffff' : '#0b0e11',
-    icon: iconPath,
+    icon: windowIcon.isEmpty() ? undefined : windowIcon,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -64,6 +82,35 @@ function createWindow(): void {
 
   // Remove default application menu (File, Edit, View, Window, Help)
   mainWindow.removeMenu()
+
+  if (!windowIcon.isEmpty()) {
+    mainWindow.setIcon(windowIcon)
+  }
+
+  // Native right-click Cut / Copy / Paste / Select All context menu for inputs & text
+  mainWindow.webContents.on('context-menu', (_event, params) => {
+    if (!mainWindow || mainWindow.isDestroyed()) return
+    const template: Electron.MenuItemConstructorOptions[] = []
+
+    if (params.isEditable) {
+      template.push(
+        { role: 'undo', enabled: params.editFlags.canUndo },
+        { role: 'redo', enabled: params.editFlags.canRedo },
+        { type: 'separator' },
+        { role: 'cut', enabled: params.editFlags.canCut },
+        { role: 'copy', enabled: params.editFlags.canCopy },
+        { role: 'paste', enabled: params.editFlags.canPaste },
+        { type: 'separator' },
+        { role: 'selectAll', enabled: params.editFlags.canSelectAll }
+      )
+    } else if (params.selectionText && params.selectionText.trim().length > 0) {
+      template.push({ role: 'copy' })
+    }
+
+    if (template.length > 0) {
+      Menu.buildFromTemplate(template).popup({ window: mainWindow })
+    }
+  })
 
   // Content Security Policy
   const scriptSrc = is.dev ? "'self' 'unsafe-inline'" : "'self'"
@@ -108,6 +155,9 @@ function createWindow(): void {
   })
 
   mainWindow.on('ready-to-show', () => {
+    if (mainWindow && !windowIcon.isEmpty()) {
+      mainWindow.setIcon(windowIcon)
+    }
     mainWindow?.show()
   })
 
@@ -154,7 +204,14 @@ ipcMain.on('activity:reset', () => resetInactivityTimer())
 // ----------------------------------------------------------------
 
 app.whenReady().then(async () => {
-  electronApp.setAppUserModelId('com.vaultdesk.app')
+  // Portable builds unpack to a transient TEMP folder; avoid binding them to a Start Menu
+  // AppUserModelId so Windows Taskbar reads the window/exe icon directly. Installed and dev
+  // builds use fresh AppUserModelIds separate from the previously cached com.vaultdesk.app.
+  if (!app.isPackaged) {
+    electronApp.setAppUserModelId('com.vaultdesk.dev')
+  } else if (!process.env['PORTABLE_EXECUTABLE_FILE']) {
+    electronApp.setAppUserModelId('com.vaultdesk.desktop')
+  }
 
   optimizer.watchWindowShortcuts
 

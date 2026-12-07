@@ -30,8 +30,8 @@ export default function Favorites() {
                 {cred.platformName.charAt(0).toUpperCase()}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="font-medium text-[#181a20] dark:text-white text-sm truncate">{cred.platformName}</p>
-                <p className="text-xs text-[#707a8a] truncate">{cred.email || cred.username || '—'}</p>
+                <p className="font-medium text-[#181a20] dark:text-white text-sm truncate select-text">{cred.platformName}</p>
+                <p className="text-xs text-[#707a8a] truncate select-text">{cred.email || cred.username || '—'}</p>
               </div>
               <Heart className="w-4 h-4 text-[#f6465d] fill-[#f6465d] shrink-0" />
             </div>
